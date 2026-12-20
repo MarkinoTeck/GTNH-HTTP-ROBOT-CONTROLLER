@@ -53,7 +53,7 @@ Inside robot:
 - 1x "EEPROM (Lua BIOS)"
 - 1x "Hard Disk Drive (Tier 3) (4MB)"
 - 1x "Computer Case (Tier 3)"
-- 1x "Navigation Upgrade"
+- 1x "Navigation Upgrade" (CONFIGURED WITH MAP)
 - 1x "Inventory Controller Upgrade"
 - 2x "Upgrade Container (Tier 1)"
 
