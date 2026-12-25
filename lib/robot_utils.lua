@@ -9,7 +9,7 @@ function RobotUtils.getUpgrades()
         "database", "geolyzer", "gpu", "navigation", "oc_pattern_editor",
         "os_keypad", "printer3d", "robot", "screen", "sign", "sound",
         "stargate", "tank_controller", "tps_card", "transposer", "upgrade_me",
-        "waypoint", "world_sensor", "angel", "inventory_controller",
+        "waypoint", "world_sensor", "angel", "inventory_controller", "mfu"
     }
 
     local installed = {}

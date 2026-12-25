@@ -1,6 +1,7 @@
 local component = require("component")
 local robot = require("robot")
 local sides = require("sides")
+local AE2Filters = require("lib/ae2filters")
 
 local Scanlib = {}
 Scanlib.__index = Scanlib
@@ -12,6 +13,12 @@ local function getGeolyzer()
         return component.geolyzer
     end
     return nil
+end
+
+local function isAE2Multipart(blockId, result)
+    if result.ae2sides then return true end
+    local name = string.lower(tostring(blockId or ""):gsub("%s", ""))
+    return string.find(name, "appliedenergistics", 1, true) ~= nil and string.find(name, "cablebus", 1, true) ~= nil
 end
 
 -- Scansiona il blocco sotto
@@ -64,13 +71,13 @@ function Scanlib.scanBlockBelow(robotPos)
             if result.gtMetaId then
                 block_info.gtMetaId = result.gtMetaId
             end
-            if result.ae2sides then
-                block_info.ae2sides = result.ae2sides
-                block_info.ae2fcSides = result.ae2fcSides
-                block_info.ae2_cable_multipart = true
-                block_info.hasCable = result.hasCable
-                if result.hasCable then
-                    block_info.cableType = block_info.cableType
+            if isAE2Multipart(blockId, result) then
+                local filters, filtersErr = AE2Filters.readAll()
+                if filters then
+                    block_info.ae2Filters = filters
+                    print("AE2 buses found: " .. #filters)
+                else
+                    print("AE2 filters not read: " .. tostring(filtersErr))
                 end
             end
 
