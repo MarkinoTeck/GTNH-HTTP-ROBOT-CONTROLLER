@@ -6,6 +6,7 @@ local Navlib        = require("lib/navlib")
 local JsonEncode    = require("lib/jsonEncode")
 local ae2_wireless  = require("lib/ae2")
 local Scanlib       = require("lib/scanlib")
+local AE2Filters    = require("lib/ae2filters")
 local inventoryData = require("lib/inventoryData")
 local Logger        = require("lib/logger")
 local Sender        = require("lib/sender")
@@ -175,6 +176,77 @@ function Commands.use(parts)
         print(output)
     elseif done then
         print("done? " .. tostring(output))
+    end
+end
+
+-- AE2 filters ---------------------------------------------------------------
+
+local SIDE_BY_NAME = {down = 0, up = 1, north = 2, south = 3, west = 4, east = 5}
+
+-- Sets filters sent as one flat command:
+--   filters,<export|import>,<side>,<slot>,<item|fluid|none>,<id>,<value>[,...]
+-- value = damage for items, amount in mB for fluids. "none" clears the slot.
+function Commands.filters(parts)
+    local entries = {}
+    for i = 2, #parts - 5, 6 do
+        local side = SIDE_BY_NAME[parts[i + 1]]
+        local kind = parts[i + 3]
+        local id = tonumber(parts[i + 4])
+        local value = tonumber(parts[i + 5]) or 0
+        local filter = nil
+        if kind == "fluid" then
+            filter = {id = id, amount = value, size = value}
+        elseif kind == "item" then
+            filter = {id = id, damage = value, size = 1}
+        end
+        if side then
+            entries[#entries + 1] = {
+                direction = parts[i]:lower() == "import" and "Import" or "Export",
+                side      = side,
+                slot      = tonumber(parts[i + 2]) or 1,
+                filter    = filter,
+            }
+        else
+            Logger.error("filters: unknown side " .. tostring(parts[i + 1]))
+        end
+    end
+
+    if #entries == 0 then
+        print("filters: nothing to apply")
+        return
+    end
+
+    local results, reason = AE2Filters.setFilters(entries)
+    if not results then
+        Logger.error("filters failed: " .. tostring(reason))
+        return
+    end
+    local done = 0
+    for i, r in ipairs(results) do
+        if r.ok then
+            done = done + 1
+        else
+            Logger.error("filter " .. i .. " failed: " .. tostring(r.reason))
+        end
+    end
+    print("filters applied: " .. done .. "/" .. #entries)
+end
+
+-- Sets one filter on the block below the robot.
+-- parts = { "setfilter", "export"|"import", "up"|"down"|..., slot, spec }
+-- e.g.  setfilter export up 1 fluid:water:1000
+function Commands.setFilter(parts)
+    local direction = (parts[2] or ""):lower() == "import" and "Import" or "Export"
+    local side = SIDE_BY_NAME[parts[3] or ""]
+    if not side then
+        Logger.error("setFilter: unknown side " .. tostring(parts[3]))
+        return
+    end
+    local ok, reason = AE2Filters.setFilter(direction, side, tonumber(parts[4]) or 1, parts[5])
+    if ok then
+        print("filter set: " .. direction .. " " .. parts[3] .. " slot " .. tostring(parts[4]))
+    else
+        Logger.error("setFilter failed: " .. tostring(reason))
     end
 end
 

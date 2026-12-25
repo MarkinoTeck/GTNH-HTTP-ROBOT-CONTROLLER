@@ -62,6 +62,9 @@ local function dispatch(parts)
     elseif command == "use" then
         Commands.use(parts)
 
+    elseif command == "filters" then
+        Commands.filters(parts)
+
     else
         print("Unknown command: " .. tostring(command))
     end
