@@ -1,7 +1,7 @@
 local component = require("component")
 local robot = require("robot")
 local sides = require("sides")
-local AE2Filters = require("lib/ae2filters")
+local ae2parts = require("lib/ae2parts")
 
 local Scanlib = {}
 Scanlib.__index = Scanlib
@@ -72,12 +72,12 @@ function Scanlib.scanBlockBelow(robotPos)
                 block_info.gtMetaId = result.gtMetaId
             end
             if isAE2Multipart(blockId, result) then
-                local filters, filtersErr = AE2Filters.readAll()
-                if filters then
-                    block_info.ae2Filters = filters
-                    print("AE2 buses found: " .. #filters)
-                else
-                    print("AE2 filters not read: " .. tostring(filtersErr))
+                local parts, partsErr = ae2parts.readParts()
+                if parts and #parts > 0 then
+                    block_info.ae2parts = parts
+                    print("AE2 parts found: " .. #parts)
+                elseif not parts then
+                    print("AE2 parts not read: " .. tostring(partsErr))
                 end
             end
 

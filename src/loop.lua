@@ -64,6 +64,15 @@ local function dispatch(parts)
 
     elseif command == "filters" then
         Commands.filters(parts)
+    elseif command == "setfilter" then
+        Commands.setFilter(parts)
+
+    elseif command == "p2pread" then
+        Commands.p2pRead()
+    elseif command == "p2pfreq" then
+        Commands.p2pFrequency(parts)
+    elseif command == "p2pset" then
+        Commands.p2pSet(parts)
 
     else
         print("Unknown command: " .. tostring(command))

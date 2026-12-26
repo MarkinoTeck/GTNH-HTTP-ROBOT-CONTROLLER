@@ -6,7 +6,7 @@ local Navlib        = require("lib/navlib")
 local JsonEncode    = require("lib/jsonEncode")
 local ae2_wireless  = require("lib/ae2")
 local Scanlib       = require("lib/scanlib")
-local AE2Filters    = require("lib/ae2filters")
+local ae2parts    = require("lib/ae2parts")
 local inventoryData = require("lib/inventoryData")
 local Logger        = require("lib/logger")
 local Sender        = require("lib/sender")
@@ -183,9 +183,6 @@ end
 
 local SIDE_BY_NAME = {down = 0, up = 1, north = 2, south = 3, west = 4, east = 5}
 
--- Sets filters sent as one flat command:
---   filters,<export|import>,<side>,<slot>,<item|fluid|none>,<id>,<value>[,...]
--- value = damage for items, amount in mB for fluids. "none" clears the slot.
 function Commands.filters(parts)
     local entries = {}
     for i = 2, #parts - 5, 6 do
@@ -216,7 +213,7 @@ function Commands.filters(parts)
         return
     end
 
-    local results, reason = AE2Filters.setFilters(entries)
+    local results, reason = ae2parts.setFilters(entries)
     if not results then
         Logger.error("filters failed: " .. tostring(reason))
         return
@@ -232,9 +229,6 @@ function Commands.filters(parts)
     print("filters applied: " .. done .. "/" .. #entries)
 end
 
--- Sets one filter on the block below the robot.
--- parts = { "setfilter", "export"|"import", "up"|"down"|..., slot, spec }
--- e.g.  setfilter export up 1 fluid:water:1000
 function Commands.setFilter(parts)
     local direction = (parts[2] or ""):lower() == "import" and "Import" or "Export"
     local side = SIDE_BY_NAME[parts[3] or ""]
@@ -242,11 +236,64 @@ function Commands.setFilter(parts)
         Logger.error("setFilter: unknown side " .. tostring(parts[3]))
         return
     end
-    local ok, reason = AE2Filters.setFilter(direction, side, tonumber(parts[4]) or 1, parts[5])
+    local ok, reason = ae2parts.setFilter(direction, side, tonumber(parts[4]) or 1, parts[5])
     if ok then
         print("filter set: " .. direction .. " " .. parts[3] .. " slot " .. tostring(parts[4]))
     else
         Logger.error("setFilter failed: " .. tostring(reason))
+    end
+end
+
+-- P2P tunnels ---------------------------------------------------------------
+function Commands.p2pRead()
+    local found, reason = ae2parts.readParts()
+    if not found then
+        Logger.error("p2pread failed: " .. tostring(reason))
+        return
+    end
+    local count = 0
+    for _, t in ipairs(found) do
+        if t.frequency ~= nil then
+            count = count + 1
+            print(string.format("p2p %s %s freq=%s output=%s",
+                t.side, t.type, tostring(t.frequency), tostring(t.is_output)))
+        end
+    end
+    if count == 0 then print("p2p: no tunnels") end
+end
+
+function Commands.p2pFrequency(parts)
+    local side = SIDE_BY_NAME[parts[2] or ""]
+    local freq = tonumber(parts[3])
+    if not side or not freq then
+        Logger.error("p2pfreq: bad arguments")
+        return
+    end
+    local ok, reason = ae2parts.setP2PFrequency(side, freq)
+    if ok then
+        print("p2p frequency set: " .. parts[2] .. " = " .. tostring(freq))
+    else
+        Logger.error("p2pfreq failed: " .. tostring(reason))
+    end
+end
+
+function Commands.p2pSet(parts)
+    local side = SIDE_BY_NAME[parts[2] or ""]
+    local role = parts[3]
+    local freq = tonumber(parts[4])
+    local tx, ty, tz = tonumber(parts[5]), tonumber(parts[6]), tonumber(parts[7])
+    if not side or (role ~= "input" and role ~= "output") or not freq or freq == 0
+        or not tx or not ty or not tz then
+        Logger.error("p2pset: bad arguments")
+        return
+    end
+    local pos = Navlib.getPosition()
+    local offset = {tx - pos.x, ty - pos.y, tz - pos.z}
+    local ok, reason = ae2parts.setP2P(side, role == "output", freq, offset)
+    if ok then
+        print("p2p set: " .. parts[2] .. " " .. role .. " freq " .. tostring(freq))
+    else
+        Logger.error("p2pset failed: " .. tostring(reason))
     end
 end
 
