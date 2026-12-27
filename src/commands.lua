@@ -7,6 +7,7 @@ local JsonEncode    = require("lib/jsonEncode")
 local ae2_wireless  = require("lib/ae2")
 local Scanlib       = require("lib/scanlib")
 local ae2parts    = require("lib/ae2parts")
+local gtparts     = require("lib/gtparts")
 local inventoryData = require("lib/inventoryData")
 local Logger        = require("lib/logger")
 local Sender        = require("lib/sender")
@@ -294,6 +295,30 @@ function Commands.p2pSet(parts)
         print("p2p set: " .. parts[2] .. " " .. role .. " freq " .. tostring(freq))
     else
         Logger.error("p2pset failed: " .. tostring(reason))
+    end
+end
+
+-- GregTech output filters ---------------------------------------------------
+-- gtfilter,<item|fluid>,<name>,<damage|amount>
+function Commands.gtFilter(parts)
+    local kind = parts[2]
+    local name = parts[3]
+    local value = tonumber(parts[4]) or 0
+    if (kind ~= "item" and kind ~= "fluid") or not name or name == "" then
+        Logger.error("gtfilter: bad arguments")
+        return
+    end
+    local entry
+    if kind == "fluid" then
+        entry = {kind = kind, name = name, amount = value}
+    else
+        entry = {kind = kind, name = name, damage = value}
+    end
+    local ok, reason = gtparts.setFilter(entry)
+    if ok then
+        print("gt filter set: " .. kind .. " " .. name)
+    else
+        Logger.error("gtfilter failed: " .. tostring(reason))
     end
 end
 

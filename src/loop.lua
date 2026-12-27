@@ -59,6 +59,9 @@ local function dispatch(parts)
         Commands.placeInFront(parts)
     elseif command == "placeup" then
         Commands.placeUp(parts)
+    elseif command == "gtfilter" then
+        Commands.gtFilter(parts)
+
     elseif command == "use" then
         Commands.use(parts)
 

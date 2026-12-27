@@ -214,4 +214,6 @@ function ae2parts.setP2P(side, isOutput, freq, offset)
     end, P2P_NAMES, offset)
 end
 
+ae2parts.withBlock = withBlock
+
 return ae2parts

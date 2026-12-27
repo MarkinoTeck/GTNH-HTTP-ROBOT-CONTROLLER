@@ -2,6 +2,7 @@ local component = require("component")
 local robot = require("robot")
 local sides = require("sides")
 local ae2parts = require("lib/ae2parts")
+local gtparts = require("lib/gtparts")
 
 local Scanlib = {}
 Scanlib.__index = Scanlib
@@ -78,6 +79,17 @@ function Scanlib.scanBlockBelow(robotPos)
                     print("AE2 parts found: " .. #parts)
                 elseif not parts then
                     print("AE2 parts not read: " .. tostring(partsErr))
+                end
+            end
+
+            -- Output GregTech: legge il filtro col MFU prima che il blocco venga rotto
+            if string.find(string.lower(tostring(blockId)), "gregtech", 1, true) then
+                local gtFilter, gtErr = gtparts.readFilter()
+                if gtFilter then
+                    block_info.gtFilter = gtFilter
+                    print("GT filter: " .. gtFilter.kind .. " " .. gtFilter.name)
+                elseif gtErr then
+                    print("GT filter not read: " .. tostring(gtErr))
                 end
             end
 
