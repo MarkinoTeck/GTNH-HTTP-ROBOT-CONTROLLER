@@ -322,4 +322,21 @@ function Commands.gtFilter(parts)
     end
 end
 
+-- gtstock,<slot 1-16>,<name>,<damage>
+function Commands.gtStock(parts)
+    local index = tonumber(parts[2])
+    local name = parts[3]
+    local damage = tonumber(parts[4]) or 0
+    if not index or not name or name == "" then
+        Logger.error("gtstock: bad arguments")
+        return
+    end
+    local ok, reason = gtparts.setStockingSlot({index = index, name = name, damage = damage})
+    if ok then
+        print("gt stocking slot " .. index .. " set: " .. name)
+    else
+        Logger.error("gtstock failed: " .. tostring(reason))
+    end
+end
+
 return Commands

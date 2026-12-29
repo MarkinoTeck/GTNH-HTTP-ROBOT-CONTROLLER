@@ -82,7 +82,6 @@ function Scanlib.scanBlockBelow(robotPos)
                 end
             end
 
-            -- Output GregTech: legge il filtro col MFU prima che il blocco venga rotto
             if string.find(string.lower(tostring(blockId)), "gregtech", 1, true) then
                 local gtFilter, gtErr = gtparts.readFilter()
                 if gtFilter then
@@ -90,6 +89,11 @@ function Scanlib.scanBlockBelow(robotPos)
                     print("GT filter: " .. gtFilter.kind .. " " .. gtFilter.name)
                 elseif gtErr then
                     print("GT filter not read: " .. tostring(gtErr))
+                end
+                local stock = gtparts.readStocking()
+                if stock and #stock > 0 then
+                    block_info.gtStocking = stock
+                    print("GT stocking slots: " .. #stock)
                 end
             end
 
@@ -101,11 +105,31 @@ function Scanlib.scanBlockBelow(robotPos)
 
             if result.sensorInformation then
                 print("SensorInfo: " .. tostring(result.sensorInformation))
-                block_info.sensorInfo = result.sensorInformation
+                local sensorLines = {}
+                for line in string.gmatch(tostring(result.sensorInformation) .. "\n", "(.-)\n") do
+                    table.insert(sensorLines, line)
+                end
+                block_info.sensorInfo = sensorLines
             end
         end
     else
         print("Error analyzing block: " .. tostring(result))
+        local okDetect, solid = pcall(robot.detectDown)
+        local gtFilter, gtErr = gtparts.readFilter()
+        if gtFilter then
+            block_info.block_id = "unknown"
+            block_info.gtFilter = gtFilter
+            print("GT filter (geolyzer nil, detectDown=" .. tostring(okDetect and solid) .. "): " .. gtFilter.kind .. " " .. gtFilter.name)
+        elseif okDetect and solid then
+            block_info.block_id = "unknown"
+            print("Block below is solid but geolyzer returned nothing: marked as unknown")
+            print("GT filter not read: " .. tostring(gtErr))
+        end
+        local stock = gtparts.readStocking()
+        if stock and #stock > 0 then
+            block_info.gtStocking = stock
+            print("GT stocking slots (geolyzer nil): " .. #stock)
+        end
     end
 
     return block_info

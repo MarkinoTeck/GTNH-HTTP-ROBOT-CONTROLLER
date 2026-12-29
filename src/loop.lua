@@ -62,6 +62,9 @@ local function dispatch(parts)
     elseif command == "gtfilter" then
         Commands.gtFilter(parts)
 
+    elseif command == "gtstock" then
+        Commands.gtStock(parts)
+
     elseif command == "use" then
         Commands.use(parts)
 

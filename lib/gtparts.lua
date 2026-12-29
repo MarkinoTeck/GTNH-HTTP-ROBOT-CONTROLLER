@@ -35,4 +35,31 @@ function gtparts.setFilter(entry)
     end, GT_NAMES)
 end
 
+local STOCK_NAMES = {me_inputbus = true}
+local STOCK_SLOTS = 16
+
+function gtparts.readStocking()
+    return ae2parts.withBlock(function(block)
+        local list = {}
+        for slot = 1, STOCK_SLOTS do
+            local ok, cfg = pcall(block.getConfiguration, slot)
+            if ok and type(cfg) == "table" and cfg.name then
+                table.insert(list, {index = slot, name = cfg.name, damage = cfg.damage or 0})
+            end
+        end
+        return list
+    end, STOCK_NAMES)
+end
+
+function gtparts.setStockingSlot(entry)
+    if not entry or not entry.index or not entry.name then return false, "no slot" end
+
+    return ae2parts.withBlock(function(block)
+        local ok, res = pcall(block.setConfiguration, entry.index,
+            {name = entry.name, damage = entry.damage or 0, size = 1})
+        if not ok then return false, tostring(res) end
+        return true
+    end, STOCK_NAMES)
+end
+
 return gtparts

@@ -11,6 +11,8 @@ local BUS_NAMES = {
     me_importbus = true,
     fluid_exportbus = true,
     fluid_importbus = true,
+    me_storagebus = true,
+    fluid_storagebus = true,
 }
 
 local P2P_NAMES = {p2p = true}
@@ -20,6 +22,8 @@ local ALL_NAMES = {
     me_importbus = true,
     fluid_exportbus = true,
     fluid_importbus = true,
+    me_storagebus = true,
+    fluid_storagebus = true,
     p2p = true,
 }
 
@@ -34,10 +38,7 @@ local function newBlocks(before, names)
 end
 
 local function busType(direction, kind)
-    if kind == "fluid" then
-        return direction == "Export" and "PartFluidExportBus" or "PartFluidImportBus"
-    end
-    return direction == "Export" and "PartExportBus" or "PartImportBus"
+    return (kind == "fluid" and "PartFluid" or "Part") .. direction .. "Bus"
 end
 
 local function busKind(filters, compName)
@@ -186,6 +187,7 @@ function ae2parts.readParts()
             else
                 readDirection(b.proxy, b.name, "Export", parts)
                 readDirection(b.proxy, b.name, "Import", parts)
+                readDirection(b.proxy, b.name, "Storage", parts)
             end
         end
         return parts
