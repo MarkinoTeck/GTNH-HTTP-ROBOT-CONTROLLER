@@ -15,8 +15,6 @@ local BUS_NAMES = {
     fluid_storagebus = true,
 }
 
-local P2P_NAMES = {p2p = true}
-
 local ALL_NAMES = {
     me_exportbus = true,
     me_importbus = true,
@@ -145,34 +143,38 @@ end
 
 -- P2P tunnels ---------------------------------------------------------------
 local function p2pCall(p2p, method, ...)
-    local ok, res = pcall(p2p[method], ...)
+    local ok, res, reason = pcall(p2p[method], ...)
     if not ok then return nil, tostring(res) end
-    return res
+    return res, reason
 end
 
 local P2P_TYPE = {
-    me             = "PartP2PTunnelME",
-    item           = "PartP2PItems",
-    fluid          = "PartP2PLiquids",
-    redstone       = "PartP2PRedstone",
-    rf             = "PartP2PRFPower",
-    light          = "PartP2PLight",
-    opencomputers  = "PartP2POpenComputers",
-    gt_eu          = "PartP2PGT5Power",
-    me_interface   = "PartP2PInterface",
-    sound          = "PartP2PSound",
+    tunnelme              = "PartP2PTunnelME",
+    items                 = "PartP2PItems",
+    liquids               = "PartP2PLiquids",
+    redstone              = "PartP2PRedstone",
+    rfpower               = "PartP2PRFPower",
+    ic2power              = "PartP2PIC2Power",
+    light                 = "PartP2PLight",
+    opencomputers         = "PartP2POpenComputers",
+    gt5power              = "PartP2PGT5Power",
+    pressure              = "PartP2PPressure",
+    sound                 = "PartP2PSound",
+    interface             = "PartP2PInterface",
+    partfluidp2pinterface = "PartFluidP2PInterface",
 }
 
 local function collectP2P(p2p, found)
     for side = 0, 5 do
-        local kind = p2pCall(p2p, "getTunnelType", side)
+        local kind = p2pCall(p2p, "getP2PType", side)
         local ptype = type(kind) == "string" and P2P_TYPE[kind]
         if ptype then
             found[#found + 1] = {
                 side      = SIDE_NAMES[side + 1],
                 type      = ptype,
-                frequency = p2pCall(p2p, "getFrequency", side),
-                is_output = p2pCall(p2p, "isOutput", side),
+                frequency = p2pCall(p2p, "getP2PFrequency", side),
+                is_output = p2pCall(p2p, "isP2POutput", side),
+                name      = p2pCall(p2p, "getP2PName", side),
             }
         end
     end
@@ -182,9 +184,8 @@ function ae2parts.readParts()
     return withMFU(function(before)
         local parts = {}
         for _, b in ipairs(newBlocks(before, ALL_NAMES)) do
-            if b.name == "p2p" then
-                collectP2P(b.proxy, parts)
-            else
+            if b.proxy.getP2PType then collectP2P(b.proxy, parts) end
+            if b.name ~= "p2p" then
                 readDirection(b.proxy, b.name, "Export", parts)
                 readDirection(b.proxy, b.name, "Import", parts)
                 readDirection(b.proxy, b.name, "Storage", parts)
@@ -194,26 +195,53 @@ function ae2parts.readParts()
     end)
 end
 
-function ae2parts.setP2PFrequency(side, freq)
+local function unbind(p2p, side)
+    local res, reason = p2pCall(p2p, "unbindP2P", side)
+    if res ~= true then return false, "unbindP2P: " .. tostring(reason or "rejected") end
+    return true
+end
+
+local function applyP2P(p2p, side, isOutput, freq)
+    if freq == 0 then return unbind(p2p, side) end
+
+    if isOutput then
+        local res, reason = p2pCall(p2p, "setP2POutput", side, freq)
+        if res ~= true then return false, "setP2POutput: " .. tostring(reason or "rejected") end
+        return true
+    end
+
+    local old = p2pCall(p2p, "getP2PFrequency", side)
+    local relink = p2pCall(p2p, "isP2POutput", side) == false and old ~= 0 and old ~= freq
+    if relink then
+        local ok, reason = unbind(p2p, side)
+        if not ok then return false, reason end
+    end
+
+    local res, reason = p2pCall(p2p, "setP2PInput", side, freq)
+    if res ~= freq then
+        if relink then p2pCall(p2p, "setP2PInput", side, old) end
+        return false, "setP2PInput: " .. tostring(reason or "rejected")
+    end
+    return true
+end
+
+local function withP2P(fn, offset)
     return withBlock(function(p2p)
-        local res, reason = p2pCall(p2p, "setFrequency", side, freq)
-        if res == nil then return false, reason end
-        return res == true
-    end, P2P_NAMES)
+        if not p2p.getP2PType then return false, "no P2P tunnel" end
+        return fn(p2p)
+    end, ALL_NAMES, offset)
+end
+
+function ae2parts.setP2PFrequency(side, freq)
+    return withP2P(function(p2p)
+        return applyP2P(p2p, side, p2pCall(p2p, "isP2POutput", side), freq)
+    end)
 end
 
 function ae2parts.setP2P(side, isOutput, freq, offset)
-    return withBlock(function(p2p)
-        local res, reason = p2pCall(p2p, "setOutput", side, isOutput)
-        if res ~= true then
-            return false, "setOutput: " .. tostring(reason or "rejected")
-        end
-        res, reason = p2pCall(p2p, "setFrequency", side, freq)
-        if res ~= true then
-            return false, "setFrequency: " .. tostring(reason or "rejected")
-        end
-        return true
-    end, P2P_NAMES, offset)
+    return withP2P(function(p2p)
+        return applyP2P(p2p, side, isOutput, freq)
+    end, offset)
 end
 
 ae2parts.withBlock = withBlock
