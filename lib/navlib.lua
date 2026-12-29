@@ -1,5 +1,4 @@
 local component = require("component")
-local sides = require("sides")
 local nav = component.navigation
 
 local Navlib = {}

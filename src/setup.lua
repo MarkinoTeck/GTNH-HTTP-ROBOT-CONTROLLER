@@ -19,18 +19,28 @@ local function promptOwner()
     end
 end
 
+local function promptIp()
+    io.write("Enter application ip: ")
+    return io.read("*l")
+end
+
 function Setup.run(conf, robot_api)
     local owner = conf:get("owner")
+    local ip = conf:get("ip")
+
     if not owner or type(owner) ~= "string" or #owner < 8 then
-        print("=== OWNER SETUP ===")
+        print("=== SETUP ===")
+        ip = promptIp()
+        print("Application IP saved: " .. ip)
         owner = promptOwner()
-        conf:set("owner", owner)
-        conf:save()
         print("Owner saved: " .. owner)
         print("===================")
+
+        conf:set("ip", ip)
+        conf:set("owner", owner)
+        conf:save()
     end
 
-    -- On a computer: just save owner locally, never talk to the server
     if not robot_api then
         if conf:get("configured") then
             print("Configuration already present.")
@@ -40,8 +50,6 @@ function Setup.run(conf, robot_api)
         else
             print("Owner saved. Configuration will complete on first robot boot.")
         end
-        print("")
-        print("You can now transfer the disk drive and the EEPROM to the robot.")
         return true
     end
 

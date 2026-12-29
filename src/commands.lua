@@ -1,6 +1,6 @@
 -- src/commands.lua
-local robot_api_avible, robot_api = pcall(require, "robot")
 
+local robot_api    = require("robot")
 local HttpClient    = require("lib/httpclient")
 local Navlib        = require("lib/navlib")
 local JsonEncode    = require("lib/jsonEncode")
