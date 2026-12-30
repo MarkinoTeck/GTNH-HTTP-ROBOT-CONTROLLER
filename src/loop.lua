@@ -3,6 +3,9 @@ local HttpClient = require("lib/httpclient")
 local RobotUtils = require("lib/robot_utils")
 local Sender     = require("lib/sender")
 local Commands   = require("src/commands")
+local Navlib     = require("lib/navlib")
+local JsonEncode = require("lib/jsonEncode")
+local computer   = require("computer")
 
 local Loop = {}
 local conf
@@ -19,7 +22,6 @@ local function dispatch(parts)
 
     elseif command == "move" then
         Commands.move(parts[2])
-        Sender.position()
 
     elseif command == "update_inventory" then
         Sender.inventoryData()
@@ -86,11 +88,14 @@ local function dispatch(parts)
 end
 
 function Loop.tick()
-    Sender.batteryLevel()
+    -- batteria e posizione viaggiano insieme alla richiesta del comando
+    local payload = JsonEncode.encode({
+        battery = computer.energy(),
+        pos     = Navlib.getPosition(),
+    })
+    local raw = HttpClient.post(conf:get("ip") .. "/coda/robot/" .. conf:get("id"), payload)
 
-    local raw = HttpClient.get(conf:get("ip") .. "/coda/robot/" .. conf:get("id"))
-
-    if raw == nil then
+    if type(raw) ~= "string" then
         return
     end
 
