@@ -95,7 +95,7 @@ function ae2_wireless:checkItem(item_id, item_damage)
             return itemsInNetwork[1].size, itemsInNetwork[1].label
         end
 
-        return 0, ""
+        return 0, dbItem.label
     else
         return 0, "ae2 db error n.821387"
     end
