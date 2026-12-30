@@ -1,5 +1,5 @@
 local versions = {
-  programVersion = "0.1.36",
+  programVersion = "0.1.37",
 }
 
 return versions
