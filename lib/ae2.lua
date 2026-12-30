@@ -72,6 +72,7 @@ function ae2_wireless:checkItem(item_id, item_damage)
     if not me or not db then return false, "no module" end
 
     local dbSlot = 1
+    db.clear(dbSlot)
     db.set(dbSlot, item_id, item_damage)
 
     robot.select(1)

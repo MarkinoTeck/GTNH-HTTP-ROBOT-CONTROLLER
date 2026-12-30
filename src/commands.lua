@@ -127,7 +127,11 @@ function Commands.getItem(itemName, count, slot)
 end
 
 function Commands.checkItem(itemName, slot)
-    local quantity, name = ae2_wireless:ceckItem(itemName, tonumber(slot))
+    local quantity, name = ae2_wireless:checkItem(itemName, tonumber(slot))
+    if not quantity then
+        Logger.error("checkItem failed: " .. tostring(name))
+        return
+    end
     Sender.message("ae2-quantity", quantity, name)
 end
 
