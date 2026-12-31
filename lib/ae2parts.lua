@@ -246,4 +246,15 @@ end
 
 ae2parts.withBlock = withBlock
 
+function ae2parts.withMethod(method, fn, offset)
+    return withMFU(function(before)
+        for addr in component.list() do
+            if not before[addr] and component.methods(addr)[method] ~= nil then
+                return fn(component.proxy(addr))
+            end
+        end
+        return nil, "block not found"
+    end, offset)
+end
+
 return ae2parts
