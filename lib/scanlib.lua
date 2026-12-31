@@ -95,6 +95,13 @@ function Scanlib.scanBlockBelow(robotPos)
                     block_info.gtStocking = stock
                     print("GT stocking slots: " .. #stock)
                 end
+                local circuit, circErr = gtparts.readCircuit()
+                if type(circuit) == "number" then
+                    block_info.gtCircuit = circuit
+                    print("GT circuit: " .. circuit)
+                elseif circErr then
+                    print("GT circuit not read: " .. tostring(circErr))
+                end
             end
 
             print("Block: " .. blockId .. "/" .. (result.metadata or 0) .. " (hardness: " .. (result.hardness or "?") .. ")")
@@ -129,6 +136,14 @@ function Scanlib.scanBlockBelow(robotPos)
         if stock and #stock > 0 then
             block_info.gtStocking = stock
             print("GT stocking slots (geolyzer nil): " .. #stock)
+        end
+        -- Circuito ghost anche in questo ramo, se il blocco sotto è solido
+        local circuit, circErr = gtparts.readCircuit()
+        if type(circuit) == "number" then
+            block_info.gtCircuit = circuit
+            print("GT circuit (geolyzer nil): " .. circuit)
+        elseif circErr and okDetect and solid then
+            print("GT circuit not read: " .. tostring(circErr))
         end
     end
 

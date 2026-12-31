@@ -35,6 +35,22 @@ function gtparts.setFilter(entry)
     end, GT_NAMES)
 end
 
+function gtparts.readCircuit()
+    return ae2parts.withMethod("getCircuitConfiguration", function(block)
+        local ok, res = pcall(block.getCircuitConfiguration)
+        if not ok then return nil, tostring(res) end
+        return res
+    end)
+end
+
+function gtparts.setCircuit(number)
+    return ae2parts.withMethod("setCircuitConfiguration", function(block)
+        local ok, res = pcall(block.setCircuitConfiguration, number)
+        if not ok then return false, tostring(res) end
+        return res == true
+    end)
+end
+
 local STOCK_NAMES = {me_inputbus = true}
 local STOCK_SLOTS = 16
 

@@ -343,4 +343,19 @@ function Commands.gtStock(parts)
     end
 end
 
+-- gtcircuit,<0-24>  (0 = rimuove il circuito)
+function Commands.gtCircuit(parts)
+    local number = tonumber(parts[2])
+    if not number or number < 0 or number > 24 or number % 1 ~= 0 then
+        Logger.error("gtcircuit: bad arguments")
+        return
+    end
+    local ok, reason = gtparts.setCircuit(number)
+    if ok then
+        print("gt circuit set: " .. number)
+    else
+        Logger.error("gtcircuit failed: " .. tostring(reason))
+    end
+end
+
 return Commands
