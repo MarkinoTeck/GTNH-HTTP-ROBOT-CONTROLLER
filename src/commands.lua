@@ -91,7 +91,7 @@ function Commands.scanAndBreak(scan_id, target_x, target_y, target_z)
         else
             print("Position marked as scanned")
             if blockInfo.block_id == "minecraft:air" then
-                Sender.scanBlocksRadius(scan_id, 5)
+                Sender.scanBlocksRadius(scan_id, 8)
             end
         end
 
