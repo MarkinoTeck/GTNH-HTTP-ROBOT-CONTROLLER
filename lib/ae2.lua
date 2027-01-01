@@ -54,7 +54,9 @@ function ae2_wireless:takeItem(item_id, item_damage, count)
         end
 
         local total_items_got = 0
-        total_items_got = total_items_got + me.requestItems(db.address, dbSlot, 0) + me.requestItems(db.address, dbSlot, count)
+        total_items_got = total_items_got
+            + me.requestItems(db.address, dbSlot, 0)
+            + me.requestItems(db.address, dbSlot, count)
 
         if total_items_got > 0 then
             return true
