@@ -42,6 +42,8 @@ local function dispatch(parts)
         Sender.touchingBlocks()
     elseif command == "scan" then
         Sender.blocksRadius(5)
+    elseif command == "mediumScan" then
+        Sender.blocksRadius(8)
     elseif command == "bigScan" then
         Sender.blocksRadius(32)
 
